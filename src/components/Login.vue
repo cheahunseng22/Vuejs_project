@@ -152,15 +152,15 @@ const login = async () => {
     const { token, role, name, id } = response.data;
 
     const sessionId = sessionStorage.getItem('session_id') || crypto.randomUUID();
-    sessionStorage.setItem('session_id', sessionId);
+    // sessionStorage.setItem('session_id', sessionId);
     if (token) {
       sessionStorage.setItem('auth_token', token);
       sessionStorage.setItem('name', name);
       sessionStorage.setItem('role', role);
       sessionStorage.setItem('id', id);
 
-      const redirectPath = role === 'admin' ? '/admin' :
-        role === 'seller' ? '/admin' : '/dashboard';
+      const redirectPath = role === 'admin' ? '/admin/home' :
+        role === 'seller' ? '/user' : '/home';
       router.push(redirectPath);
     } else {
       alert('Authentication failed: No token received');

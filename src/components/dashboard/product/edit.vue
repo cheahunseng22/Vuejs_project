@@ -1,662 +1,699 @@
 <template>
-  <div class="p-8 font-sans bg-gray-50 min-h-screen">
-    <!-- Header Section -->
-    <header class="flex justify-between items-center mb-8">
-      <div>
-        <h1 class="text-3xl font-bold mb-2">Edit</h1>
-        <nav class="text-gray-600 text-sm">
-          <router-link to="/admin/home" class="hover:underline">Dashboard</router-link> •
-          <router-link to="/admin/products/list" class="hover:underline">Product</router-link> •
-          <span class="text-gray-900">{{ productName || 'Loading...' }}</span>
-        </nav>
-      </div>
-      <!-- No "New product" button here, as this is the edit page -->
+  <div class="p-4 sm:p-6 md:p-8 bg-gray-100 min-h-screen font-sans">
+    <header class="mb-8" v-if="!props.isModal">
+      <h1 class="text-3xl font-extrabold text-gray-900">{{ isEditing ? 'Edit Product' : 'Create New Product' }}</h1>
+      <p class="mt-1 text-sm text-gray-600">{{ isEditing ? 'Update the details for this product.' : 'Fill out the details below to add a new product to your inventory.' }}</p>
     </header>
 
-    <!-- Main Content Area -->
-    <form @submit.prevent="saveChanges" class="space-y-6">
-      <!-- Details Card -->
-      <div class="bg-white rounded-lg shadow-lg p-6">
-        <div class="flex justify-between items-center cursor-pointer mb-4" @click="toggleSection('detailsOpen')">
+    <form @submit.prevent="saveProduct" class="space-y-8">
+      <div class="bg-white p-6 sm:p-8 rounded-xl shadow-lg border border-gray-200">
+        <h2 class="text-xl font-bold text-gray-800 mb-6">Product Details</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
-            <h2 class="text-xl font-semibold">Details</h2>
-            <p class="text-gray-500 text-sm">Title, short description, image...</p>
-          </div>
-          <i class="fas fa-chevron-right transform transition-transform duration-200" :class="{ 'rotate-90': detailsOpen }"></i>
-        </div>
-        <div v-if="detailsOpen" class="space-y-4">
-          <div>
-            <label for="product-name" class="block text-sm font-medium text-gray-700 sr-only">Product name</label>
+            <label for="product-name" class="block text-sm font-medium text-gray-700 mb-1">Product Name</label>
             <input
+              v-model="product.name"
               type="text"
               id="product-name"
-              v-model="productName"
-              placeholder="Product name"
-              class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+              placeholder="e.g., Wireless Ergonomic Mouse"
+              class="block w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm"
+              required
             />
           </div>
+
           <div>
-            <label for="sub-description" class="block text-sm font-medium text-gray-700 sr-only">Sub description</label>
+            <label for="product-price" class="block text-sm font-medium text-gray-700 mb-1">Price ($)</label>
+            <input
+              v-model.number="product.price"
+              type="number"
+              id="product-price"
+              placeholder="e.g., 99.99"
+              class="block w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm"
+              min="0"
+              step="0.01"
+              required
+            />
+          </div>
+
+          <div class="col-span-1 md:col-span-2">
+            <label for="product-description" class="block text-sm font-medium text-gray-700 mb-1">Description</label>
             <textarea
-              id="sub-description"
-              v-model="subDescription"
-              rows="3"
-              placeholder="Sub description"
-              class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+              v-model="product.description"
+              id="product-description"
+              rows="4"
+              placeholder="A detailed description of the product and its features."
+              class="block w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm"
             ></textarea>
           </div>
-        </div>
-      </div>
-
-      <!-- Content Card (Rich Text Editor Placeholder) -->
-      <div class="bg-white rounded-lg shadow-lg p-6">
-        <h2 class="text-xl font-semibold mb-4">Content</h2>
-        <!-- Rich Text Editor Toolbar Placeholder -->
-        <div class="border border-gray-300 rounded-t-md flex items-center p-2 bg-gray-50">
-          <select class="px-2 py-1 rounded-md bg-white border border-gray-300 text-gray-700 text-xs mr-2">
-            <option>Paragraph</option>
-            <option>Heading 1</option>
-            <option>Heading 2</option>
-          </select>
-          <div class="flex space-x-2">
-            <button type="button" class="p-1 rounded hover:bg-gray-200 text-gray-600 font-bold">B</button>
-            <button type="button" class="p-1 rounded hover:bg-gray-200 text-gray-600 italic">I</button>
-            <button type="button" class="p-1 rounded hover:bg-gray-200 text-gray-600 underline">U</button>
-            <button type="button" class="p-1 rounded hover:bg-gray-200 text-gray-600 line-through">S</button>
-            <i class="fas fa-list-ul p-1 rounded hover:bg-gray-200 text-gray-600 cursor-pointer"></i>
-            <i class="fas fa-list-ol p-1 rounded hover:bg-gray-200 text-gray-600 cursor-pointer"></i>
-            <i class="fas fa-align-left p-1 rounded hover:bg-gray-200 text-gray-600 cursor-pointer"></i>
-            <i class="fas fa-align-center p-1 rounded hover:bg-gray-200 text-gray-600 cursor-pointer"></i>
-            <i class="fas fa-align-right p-1 rounded hover:bg-gray-200 text-gray-600 cursor-pointer"></i>
-            <i class="fas fa-align-justify p-1 rounded hover:bg-gray-200 text-gray-600 cursor-pointer"></i>
-            <i class="fas fa-link p-1 rounded hover:bg-gray-200 text-gray-600 cursor-pointer"></i>
-            <i class="fas fa-image p-1 rounded hover:bg-gray-200 text-gray-600 cursor-pointer"></i>
-            <i class="fas fa-video p-1 rounded hover:bg-gray-200 text-gray-600 cursor-pointer"></i>
-            <i class="fas fa-table p-1 rounded hover:bg-gray-200 text-gray-600 cursor-pointer"></i>
-            <i class="fas fa-code p-1 rounded hover:bg-gray-200 text-gray-600 cursor-pointer"></i>
-            <i class="fas fa-expand-arrows-alt p-1 rounded hover:bg-gray-200 text-gray-600 cursor-pointer"></i>
+          <div class="col-span-1 md:col-span-2">
+            <label for="product-gallery-upload" class="block text-sm font-medium text-gray-700 mb-1">Gallery Images (Optional)</label>
+            <div
+              @dragover.prevent
+              @drop.prevent="handleMultipleImagesDrop"
+              class="min-h-40 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-500 transition-colors duration-200 p-4"
+            >
+              <input
+                type="file"
+                ref="multiFileInput"
+                @change="handleMultipleImagesUpload"
+                accept="image/*"
+                multiple
+                class="hidden"
+              />
+              <div v-if="product.imagesPreviews.length === 0" 
+                   @click="openMultipleSelector"
+                   class="flex flex-col items-center justify-center cursor-pointer text-center text-gray-500 h-32">
+                <svg xmlns="http://www.w3.org/2000/svg" class="mx-auto h-12 w-12 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd" />
+                </svg>
+                <p class="mt-2 text-sm">Drag and drop or click to upload up to 6 images</p>
+                <p class="text-xs text-gray-400">PNG, JPG, GIF up to 2MB each</p>
+              </div>
+              <div v-else class="w-full">
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 w-full">
+                  <div v-for="(preview, index) in product.imagesPreviews.slice(0, 6)" :key="`preview-${index}`" class="relative group">
+                    <img :src="getLaravelImageUrl(preview)" alt="Gallery Image Preview" class="h-28 w-full object-cover rounded-md border border-gray-200" />
+                    <button type="button" @click.stop="removeGalleryImage(index)" class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs shadow-md opacity-90 group-hover:opacity-100">×</button>
+                  </div>
+                  <!-- Add more button when less than 6 images -->
+                  <div v-if="product.imagesPreviews.length < 6" 
+                       @click="openMultipleSelector"
+                       class="h-28 w-full border-2 border-dashed border-gray-300 rounded-md flex items-center justify-center cursor-pointer hover:border-blue-500 transition-colors duration-200">
+                    <div class="text-center text-gray-500">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="mx-auto h-8 w-8 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+                      </svg>
+                      <p class="text-xs mt-1">Add</p>
+                    </div>
+                  </div>
+                </div>
+                <p class="mt-2 text-xs text-gray-500">{{ product.imagesPreviews.length >= 6 ? 'Maximum 6 images reached' : `Click the + button or drop more images to add (${product.imagesPreviews.length}/6)` }}</p>
+              </div>
+            </div>
           </div>
         </div>
-        <textarea
-          v-model="content"
-          rows="10"
-          placeholder="Write something awesome..."
-          class="mt-0 block w-full border border-gray-300 rounded-b-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-        ></textarea>
       </div>
 
-      <!-- Specifications Card (New Section) -->
-      <div class="bg-white rounded-lg shadow-lg p-6">
-        <h2 class="text-xl font-semibold mb-4">Specifications</h2>
-        <textarea
-          v-model="specificationsContent"
-          rows="10"
-          placeholder="Category Mobile Manufacturer Apple Warranty 12 Months Serial number 358607726380311 Ships from United States
-
-Product details
-• The foam sockliner feels soft and comfortable
-• Pull tab
-• Not intended for use as Personal Protective Equipment
-• Colour Shown: White/Black/Oxygen Purple/Action Grape
-• Style: 921826-109
-• Country/Region of Origin: China
-
-Benefits
-• Mesh and synthetic materials on the upper keep the fluid look of the OG while adding comfort"
-          class="mt-0 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-        ></textarea>
+      <div class="bg-white p-6 sm:p-8 rounded-xl shadow-lg border border-gray-200">
+        <h2 class="text-xl font-bold text-gray-800 mb-6">Categorization & Sourcing</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label for="product-category" class="block text-sm font-medium text-gray-700 mb-1">SupCategory</label>
+            <select
+              v-model="product.category_id"
+              id="product-category"
+              class="block w-full px-4 py-3 border border-gray-300 bg-white rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm"
+              required
+            >
+              <option value="" disabled>Select a category</option>
+              <option v-for="cat in categories" :key="cat.id" :value="cat.id">
+                {{ cat.name }}
+              </option>
+            </select>
+          </div>
+          <div>
+            <label for="product-brand" class="block text-sm font-medium text-gray-700 mb-1">Brand (Optional)</label>
+            <div v-if="loadingBrands">Loading brands...</div>
+            <div v-if="errorBrands" class="text-red-500">{{ errorBrands }}</div>
+            <select
+              v-else
+              v-model="product.brand_id"
+              id="product-brand"
+              class="block w-full px-4 py-3 border border-gray-300 bg-white rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm"
+            >
+              <option value="">Select Brand</option>
+              <option
+                v-for="brand in brands"
+                :key="brand.id"
+                :value="brand.id"
+              >
+                {{ brand.name }}
+              </option>
+            </select>
+          </div>
+          <!-- <div>
+            <label for="product_inventory" class="block text-sm font-medium text-gray-700 mb-1">Inventory (Optional)</label>
+           <select
+              v-model="product.inventory_id"
+              id="product-inventory"
+              class="block w-full px-4 py-3 border border-gray-300 bg-white rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm"
+            >
+              <option value="">Select Inventory</option>
+              <option 
+                v-for="inventories in inventories" 
+                :key="inventories.id" 
+                :value="inventories.id"
+              >
+                {{ inventories.name }}
+              </option>
+            </select>
+          </div> -->
+          <!-- <div class="col-span-1 md:col-span-2">
+            <label for="product-supplier" class="block text-sm font-medium text-gray-700 mb-1">Supplier (Optional)</label>
+            <select
+              v-model="product.supplier_id"
+              id="product-supplier"
+              class="block w-full px-4 py-3 border border-gray-300 bg-white rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm"
+            >
+              <option :value="null">  Select Supplier</option>
+              <option
+              
+               v-for="supplier in suppliers" 
+              :key="supplier.id" 
+              :value="supplier.id">
+                {{ supplier.name }}
+              </option>
+            </select>
+          </div> -->
+        </div>
+      </div>
+      
+      <div class="bg-white p-6 sm:p-8 rounded-xl shadow-lg border border-gray-200">
+        <h2 class="text-xl font-bold text-gray-800 mb-6">Visuals & Status</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label for="product-image-upload" class="block text-sm font-medium text-gray-700 mb-1">Product Image (Optional)</label>
+            <div 
+              @click="openImageSelector"
+              @dragover.prevent
+              @drop.prevent="handleImageDrop"
+              class="flex flex-col items-center justify-center h-40 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-blue-500 transition-colors duration-200"
+            >
+              <input
+                type="file"
+                ref="fileInput"
+                @change="handleImageUpload"
+                accept="image/*"
+                class="hidden"
+              />
+              <div v-if="!product.imageUrlPreview" class="text-center text-gray-500">
+                <svg xmlns="http://www.w3.org/2000/svg" class="mx-auto h-12 w-12 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd" />
+                </svg>
+                <p class="mt-2 text-sm">Drag and drop or click to upload</p>
+                <p class="text-xs text-gray-400">PNG, JPG, GIF up to 2MB</p>
+              </div>
+              <div v-else class="flex flex-col items-center justify-center">
+                <img :src="getLaravelImageUrl(product.imageUrlPreview)" alt="Product Image Preview" class="h-32 w-32 object-contain rounded-lg">
+                <button type="button" @click.stop="removeImage" class="mt-2 text-red-500 hover:text-red-700 text-sm">Remove</button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <label for="product-rating" class="block text-sm font-medium text-gray-700 mt-6 mb-1">Rating</label>
+            <select
+              v-model="product.rating"
+              id="product-rating"
+              class="block w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm"
+            >
+              <option value="">Select a rating...</option>
+              <option value="1">⭐ 1 star</option>
+              <option value="2">⭐⭐ 2 stars</option>
+              <option value="3">⭐⭐⭐ 3 stars</option>
+              <option value="4">⭐⭐⭐⭐ 4 stars</option>
+              <option value="5">⭐⭐⭐⭐⭐ 5 stars</option>
+            </select>
+            <label for="product-size" class="block text-sm font-medium text-gray-700 mt-6 mb-1">Size (Optional)</label>
+            <input
+              v-model="product.size"
+              type="text"
+              id="product-size"
+              placeholder="e.g., M, L, XL or 10x10x5cm"
+              class="block w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm"
+            />
+            <div class="flex items-center mt-6">
+              <input
+                v-model="product.is_active"
+                id="product-active"
+                type="checkbox"
+                class="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+              />
+              <label for="product-active" class="ml-2 block text-sm text-gray-900">
+                Is Active
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div v-if="errorMessage" class="bg-red-50 border border-red-200 text-red-700 p-4 rounded-md" role="alert">
+        <p class="font-bold">Error</p>
+        <p>{{ errorMessage }}</p>
+      </div>
+      <div v-if="successMessage" class="bg-green-50 border border-green-200 text-green-700 p-4 rounded-md" role="alert">
+        <p class="font-bold">Success</p>
+        <p>{{ successMessage }}</p>
       </div>
 
-      <!-- Images Card -->
-      <div class="bg-white rounded-lg shadow-lg p-6">
-        <h2 class="text-xl font-semibold mb-4">Images</h2>
-        <div
-          class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center"
-          @dragover.prevent
-          @drop.prevent="handleFileDrop"
+      <div class="flex justify-end space-x-4 pt-4">
+        <button
+          type="button"
+          @click="cancelCreate"
+          class="px-6 py-3 border border-gray-300 rounded-lg shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200"
         >
-          <img
-            class="mx-auto w-24 h-24 mb-4 object-contain"
-            src="https://cdn.pixabay.com/photo/2020/07/03/11/53/folder-5366472_1280.png"
-            alt="Upload icon"
-          />
-          <p class="text-gray-700 text-lg font-medium mb-2">Drop or select file</p>
-          <p class="text-gray-500 text-sm">
-            Drop files here or click to
-            <button type="button" @click="triggerFileInput" class="text-blue-600 hover:underline focus:outline-none">browse</button>
-            through your machine.
-          </p>
-          <input
-            type="file"
-            ref="fileInput"
-            @change="handleFileSelect"
-            multiple
-            class="hidden"
-            accept="image/*"
-          />
-
-          <!-- Display existing images -->
-          <div v-if="existingImages.length > 0 || selectedFiles.length > 0" class="mt-6">
-            <h3 class="text-md font-semibold text-gray-700 mb-3 text-left">Current Images:</h3>
-            <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-4 mb-4">
-              <div v-for="(img, index) in existingImages" :key="'existing-' + index" class="relative group">
-                <img :src="img.url" :alt="img.name" class="w-full h-24 object-cover rounded-md border border-gray-200">
-                <button
-                  type="button"
-                  @click="removeImage(index, true)"
-                  class="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 text-xs opacity-0 group-hover:opacity-100 transition-opacity"
-                  aria-label="Remove image"
-                >
-                  <i class="fas fa-times"></i>
-                </button>
-              </div>
-              <div v-for="(file, index) in selectedFiles" :key="'new-' + index" class="relative group">
-                <img :src="getFilePreviewUrl(file)" :alt="file.name" class="w-full h-24 object-cover rounded-md border border-blue-400">
-                <button
-                  type="button"
-                  @click="removeImage(index, false)"
-                  class="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 text-xs opacity-0 group-hover:opacity-100 transition-opacity"
-                  aria-label="Remove new image"
-                >
-                  <i class="fas fa-times"></i>
-                </button>
-              </div>
-            </div>
-            <div class="flex justify-end space-x-3">
-              <button
-                type="button"
-                @click="removeAllImages"
-                class="bg-red-500 text-white px-4 py-2 rounded-md shadow-sm hover:bg-red-600 transition text-sm"
-              >
-                Remove all
-              </button>
-              <button
-                type="button"
-                @click="uploadNewImages"
-                :disabled="selectedFiles.length === 0"
-                class="bg-blue-600 text-white px-4 py-2 rounded-md shadow-sm hover:bg-blue-700 transition text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Upload
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Properties Card -->
-      <div class="bg-white rounded-lg shadow-lg p-6">
-        <div class="flex justify-between items-center cursor-pointer mb-4" @click="toggleSection('propertiesOpen')">
-          <div>
-            <h2 class="text-xl font-semibold">Properties</h2>
-            <p class="text-gray-500 text-sm">Additional functions and attributes...</p>
-          </div>
-          <i class="fas fa-chevron-right transform transition-transform duration-200" :class="{ 'rotate-90': propertiesOpen }"></i>
-        </div>
-        <div v-if="propertiesOpen" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label for="product-code" class="block text-sm font-medium text-gray-700 sr-only">Product code</label>
-            <input
-              type="text"
-              id="product-code"
-              v-model="productCode"
-              placeholder="Product code"
-              class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-            />
-          </div>
-          <div>
-            <label for="product-sku" class="block text-sm font-medium text-gray-700 sr-only">Product SKU</label>
-            <input
-              type="text"
-              id="product-sku"
-              v-model="productSku"
-              placeholder="Product SKU"
-              class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-            />
-          </div>
-          <div>
-            <label for="quantity" class="block text-sm font-medium text-gray-700 sr-only">Quantity</label>
-            <input
-              type="number"
-              id="quantity"
-              v-model.number="quantity"
-              placeholder="0"
-              class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-            />
-          </div>
-          <div>
-            <label for="category" class="block text-sm font-medium text-gray-700 sr-only">Category</label>
-            <select
-              id="category"
-              v-model="selectedCategory"
-              class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-            >
-              <option v-for="cat in categories" :key="cat" :value="cat">{{ cat }}</option>
-            </select>
-          </div>
-          <div>
-            <label for="colors" class="block text-sm font-medium text-gray-700 sr-only">Colors</label>
-            <select
-              id="colors"
-              v-model="selectedColors"
-              multiple
-              class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm h-24"
-            >
-              <option v-for="color in colors" :key="color" :value="color">{{ color }}</option>
-            </select>
-          </div>
-          <div>
-            <label for="sizes" class="block text-sm font-medium text-gray-700 sr-only">Sizes</label>
-            <select
-              id="sizes"
-              v-model="selectedSizes"
-              multiple
-              class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm h-24"
-            >
-              <option v-for="size in sizes" :key="size" :value="size">{{ size }}</option>
-            </select>
-          </div>
-          <div class="col-span-full">
-            <label for="tags" class="block text-sm font-medium text-gray-700 sr-only">Tags</label>
-            <input
-              type="text"
-              id="tags"
-              v-model="tags"
-              placeholder="Tags"
-              class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-            />
-          </div>
-          <div class="col-span-full mt-4">
-            <h3 class="block text-sm font-medium text-gray-700 mb-2">Gender</h3>
-            <div class="flex space-x-4">
-              <div class="flex items-center">
-                <input
-                  id="gender-men"
-                  type="checkbox"
-                  v-model="selectedGenders"
-                  value="Men"
-                  class="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                />
-                <label for="gender-men" class="ml-2 block text-sm text-gray-900">Men</label>
-              </div>
-              <div class="flex items-center">
-                <input
-                  id="gender-women"
-                  type="checkbox"
-                  v-model="selectedGenders"
-                  value="Women"
-                  class="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                />
-                <label for="gender-women" class="ml-2 block text-sm text-gray-900">Women</label>
-              </div>
-              <div class="flex items-center">
-                <input
-                  id="gender-kids"
-                  type="checkbox"
-                  v-model="selectedGenders"
-                  value="Kids"
-                  class="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                />
-                <label for="gender-kids" class="ml-2 block text-sm text-gray-900">Kids</label>
-              </div>
-            </div>
-          </div>
-          <div class="col-span-full flex flex-col space-y-4 mt-4">
-            <div class="flex items-center justify-between">
-              <label for="sale-label" class="text-sm font-medium text-gray-700">Sale label</label>
-              <label class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" id="sale-label" v-model="saleLabel" class="sr-only peer">
-                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-              </label>
-              <input v-if="saleLabel" type="text" v-model="saleLabelText" placeholder="SALE" class="ml-2 mt-1 block w-24 border border-gray-300 rounded-md shadow-sm py-1 px-2 text-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" />
-            </div>
-            <div class="flex items-center justify-between">
-              <label for="new-label" class="text-sm font-medium text-gray-700">New label</label>
-              <label class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" id="new-label" v-model="newLabel" class="sr-only peer">
-                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-              </label>
-              <input v-if="newLabel" type="text" v-model="newLabelText" placeholder="NEW" class="ml-2 mt-1 block w-24 border border-gray-300 rounded-md shadow-sm py-1 px-2 text-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Pricing Card -->
-      <div class="bg-white rounded-lg shadow-lg p-6">
-        <div class="flex justify-between items-center cursor-pointer mb-4" @click="toggleSection('pricingOpen')">
-          <div>
-            <h2 class="text-xl font-semibold">Pricing</h2>
-            <p class="text-gray-500 text-sm">Price related inputs</p>
-          </div>
-          <i class="fas fa-chevron-right transform transition-transform duration-200" :class="{ 'rotate-90': pricingOpen }"></i>
-        </div>
-        <div v-if="pricingOpen" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label for="regular-price" class="block text-sm font-medium text-gray-700 sr-only">Regular price</label>
-            <div class="relative mt-1 rounded-md shadow-sm">
-              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <span class="text-gray-500 sm:text-sm">$</span>
-              </div>
-              <input
-                type="number"
-                id="regular-price"
-                v-model.number="regularPrice"
-                @blur="formatPrice($event, 'regularPrice')"
-                placeholder="0.00"
-                step="0.01"
-                class="block w-full pl-7 pr-3 border border-gray-300 rounded-md py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-              />
-            </div>
-          </div>
-          <div>
-            <label for="sale-price" class="block text-sm font-medium text-gray-700 sr-only">Sale price</label>
-            <div class="relative mt-1 rounded-md shadow-sm">
-              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <span class="text-gray-500 sm:text-sm">$</span>
-              </div>
-              <input
-                type="number"
-                id="sale-price"
-                v-model.number="salePrice"
-                @blur="formatPrice($event, 'salePrice')"
-                placeholder="0.00"
-                step="0.01"
-                class="block w-full pl-7 pr-3 border border-gray-300 rounded-md py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-              />
-            </div>
-          </div>
-          <div class="col-span-full">
-            <div class="flex items-center justify-between mt-4">
-              <label for="price-includes-taxes" class="text-sm font-medium text-gray-700">Price includes taxes</label>
-              <label class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" id="price-includes-taxes" v-model="priceIncludesTaxes" class="sr-only peer">
-                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-              </label>
-            </div>
-          </div>
-          <div class="col-span-full">
-            <label for="tax" class="block text-sm font-medium text-gray-700 sr-only">Tax (%)</label>
-            <div class="relative mt-1 rounded-md shadow-sm">
-              <input
-                type="number"
-                id="tax"
-                v-model.number="tax"
-                @blur="formatPrice($event, 'tax')"
-                placeholder="0.00"
-                step="0.01"
-                class="block w-full pr-7 border border-gray-300 rounded-md py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-              />
-              <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-                <span class="text-gray-500 sm:text-sm">%</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Footer Action Bar -->
-      <div class="flex justify-between items-center bg-white rounded-lg shadow-lg p-6">
-        <div class="flex items-center">
-          <label for="publish-product" class="text-sm font-medium text-gray-700 mr-3">Publish</label>
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input type="checkbox" id="publish-product" v-model="publishProduct" class="sr-only peer">
-            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-green-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-600"></div>
-          </label>
-        </div>
+          Cancel
+        </button>
         <button
           type="submit"
-          class="bg-gray-800 text-white px-6 py-3 rounded-md shadow-md hover:bg-gray-700 transition font-semibold"
+          :disabled="isLoading"
+          class="px-6 py-3 bg-blue-600 text-white rounded-lg shadow-sm font-medium hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-300 disabled:cursor-not-allowed transition-colors duration-200"
         >
-          Save changes
+          {{ isLoading ? (isEditing ? 'Updating...' : 'Creating...') : (isEditing ? 'Update Product' : 'Create Product') }}
         </button>
       </div>
     </form>
   </div>
 </template>
 
-<script>
-export default {
-  name: 'ProductEdit',
-  // You might want to get the product ID from the route params if your URL is like /admin/products/edit/123
-  // props: {
-  //   productId: [String, Number]
-  // },
-  data() {
-    return {
-      // Collapsible section states (open by default for editing)
-      detailsOpen: true,
-      propertiesOpen: true,
-      pricingOpen: true,
+<script setup>
+import { ref, onMounted, computed, watch } from 'vue';
+import { useRouter, useRoute } from 'vue-router';
+import api from '../../../axios/Axios';
 
-      // Details
-      productName: '',
-      subDescription: '',
-      content: '',
-      specificationsContent: '', // New field for specifications
+const router = useRouter();
+const route = useRoute();
+const fileInput = ref(null);
+const multiFileInput = ref(null);
 
-      // Images
-      existingImages: [], // For images already on the server
-      selectedFiles: [],  // For newly selected files that haven't been uploaded yet
+// PROPS and EMITS
+const props = defineProps({
+  isModal: { type: Boolean, default: false },
+  productId: { type: [String, Number], default: null } // New prop to handle product ID
+});
+const emit = defineEmits(['close', 'created', 'updated']);
 
-      // Properties
-      productCode: '',
-      productSku: '',
-      quantity: 0,
-      selectedCategory: '',
-      categories: ['T-shirts', 'Jeans', 'Dresses', 'Outerwear', 'Accessories', 'Shirts'], // Added 'Shirts'
-      selectedColors: [],
-      colors: ['Red', 'Blue', 'Green', 'Black', 'White', 'Yellow', 'Purple', 'Pink', 'Blue'], // Added Pink
-      selectedSizes: [],
-      sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL', '7', '7.8', '8.5', '9', '9.5', '10', '10.5', '11', '11.5', '12', '13'], // Added numerical sizes
-      tags: '', // Example: 'Technology, Health and Wellness'
-      selectedGenders: [],
-      saleLabel: false,
-      saleLabelText: '', // Text for the sale label
-      newLabel: false,
-      newLabelText: '', // Text for the new label
+// REACTIVE STATE
+const product = ref({
+  name: '',
+  description: '',
+  price: null,
+  rating: null,
+  size: '',
+  category_id: '',
+  brand_id: '',
+  imageFile: null,
+  imageUrl: '', // Holds the URI from the API
+  imageUrlPreview: '', // Holds the local blob URL for display
+  imagesFiles: [],
+  images: [], // Holds the URIs from the API
+  imagesPreviews: [], // Holds local blob URLs for display
+  is_active: true,
+});
 
-      // Pricing
-      regularPrice: 0.00,
-      salePrice: 0.00,
-      priceIncludesTaxes: false,
-      tax: 0.00,
+const isLoading = ref(false);
+const errorMessage = ref('');
+const successMessage = ref('');
+const categories = ref([]);
+const brands = ref([]);
+const loadingBrands = ref(false);
+const errorBrands = ref('');
+// const inventory = ref([]);
 
-      // Final Publish state
-      publishProduct: false,
+const isEditing = computed(() => !!props.productId);
+watch(
+  () => props.productId,
+  (newId) => {
+    if (newId) {
+      fetchProductData(newId);
+    } else {
+      resetForm();
+    }
+  },
+  
+);
+
+// optional onMounted logic
+onMounted(() => {
+  fetchDropdownData();
+  if (isEditing.value) {
+    fetchProductData(props.productId);
+  }
+});
+// --- HELPER FUNCTIONS ---
+const getLaravelImageUrl = (imagePath) => {
+  if (!imagePath) return '';
+  
+  // If it's already a full URL, return as-is
+  if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+    return imagePath;
+  }
+  
+  // If it's a blob URL (newly uploaded), return as-is
+  if (imagePath.startsWith('blob:')) {
+    return imagePath;
+  }
+  
+  // Construct Laravel storage URL
+  const baseUrl = api.defaults.baseURL || 'http://localhost:8000';
+  
+  // Remove '/api' from base URL if present for storage URLs
+  const storageBaseUrl = baseUrl.replace('/api', '');
+  
+  // Handle different path formats
+  if (imagePath.startsWith('/')) {
+    return `${storageBaseUrl}${imagePath}`;
+  } else if (imagePath.startsWith('storage/')) {
+    return `${storageBaseUrl}/${imagePath}`;
+  } else {
+    return `${storageBaseUrl}/storage/${imagePath}`;
+  }
+};
+
+// --- API FETCHING FUNCTIONS ---
+const fetchDropdownData = async () => {
+  try {
+    const categoriesResponse = await api.get('/categories');
+    categories.value = categoriesResponse.data.data;
+     const brandsResponse = await api.get('/brands');
+    brands.value =brandsResponse.data.data;
+    // const inventoryResponse = await api.get('/inventory');
+    // inventory.value = inventoryResponse.data;
+    // brands.value = [
+    //   { id: 101, name: 'TechCo' },
+    //   { id: 102, name: 'Fashionista' },
+    //   { id: 103, name: 'HomeLux' },
+    // ];
+    // suppliers.value = [
+    //   { id: 201, name: 'Global Supply' },
+    //   { id: 202, name: 'Local Distributors' },
+    // ];
+  } catch (error) {
+    console.error("Failed to fetch dropdown data:", error);
+    errorMessage.value = "Failed to load necessary data for dropdowns.";
+  }
+};
+
+const fetchProductData = async (id) => {
+  isLoading.value = true;
+  errorMessage.value = '';
+  try {
+    const response = await api.get(`/showproductds/${id}`);
+    const fetchedProduct = response.data.data;
+
+    // Populate the form with fetched data
+    product.value.name = fetchedProduct.name;
+    product.value.description = fetchedProduct.description || '';
+    product.value.price = fetchedProduct.price;
+    product.value.rating = fetchedProduct.rating;
+    product.value.size = fetchedProduct.size || '';
+    product.value.category_id = fetchedProduct.category_id;
+    product.value.brand_id = fetchedProduct.brand_id;
+    product.value.is_active = fetchedProduct.is_active;
+
+    // Handle single product image
+    product.value.imageUrl = fetchedProduct.image || '';
+    if (product.value.imageUrl) {
+      product.value.imageUrlPreview = getLaravelImageUrl(product.value.imageUrl);
+    } else {
+      product.value.imageUrlPreview = '';
+    }
+
+    // Handle gallery images - convert Laravel paths to full URLs
+    product.value.images = fetchedProduct.images || [];
+    product.value.imagesPreviews = (fetchedProduct.images || []).map(imagePath => getLaravelImageUrl(imagePath));
+
+  } catch (error) {
+    console.error("Error fetching product data:", error);
+    errorMessage.value = "Failed to load product data.";
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+// --- IMAGE HANDLING LOGIC ---
+// Image handling remains largely the same, but now it deals with existing URLs as well.
+const openImageSelector = () => fileInput.value.click();
+const handleImageDrop = (event) => processFile(event.dataTransfer.files[0]);
+const handleImageUpload = (event) => processFile(event.target.files[0]);
+
+const processFile = (file) => {
+  if (!file) return;
+  const validTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/gif', 'image/svg+xml'];
+  const maxSize = 2 * 1024 * 1024; // 2MB
+
+  try {
+    if (!validTypes.includes(file.type)) {
+      throw new Error('Invalid file type.');
+    }
+    if (file.size > maxSize) {
+      throw new Error('File size exceeds the 2MB limit.');
+    }
+    
+    product.value.imageFile = file;
+    product.value.imageUrlPreview = URL.createObjectURL(file);
+    errorMessage.value = '';
+  } catch (error) {
+    alert(error.message);
+    if (fileInput.value) fileInput.value.value = '';
+    product.value.imageFile = null;
+    product.value.imageUrlPreview = '';
+  }
+};
+
+const removeImage = () => {
+  if (product.value.imageFile) URL.revokeObjectURL(product.value.imageUrlPreview);
+  product.value.imageFile = null;
+  product.value.imageUrl = '';
+  product.value.imageUrlPreview = '';
+  if (fileInput.value) fileInput.value.value = '';
+};
+
+const MAX_GALLERY_IMAGES = 6;
+const validImageTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/gif', 'image/svg+xml'];
+const maxImageSize = 2 * 1024 * 1024; // 2MB
+
+const openMultipleSelector = () => multiFileInput.value && multiFileInput.value.click();
+
+const handleMultipleImagesDrop = (event) => {
+  const files = Array.from(event.dataTransfer.files || []);
+  processMultipleFiles(files);
+};
+
+const handleMultipleImagesUpload = (event) => {
+  const files = Array.from(event.target.files || []);
+  processMultipleFiles(files);
+  if (multiFileInput.value) multiFileInput.value.value = '';
+};
+
+const processMultipleFiles = (files) => {
+  if (!files || files.length === 0) return;
+  
+  // Calculate total current images (existing + new files)
+  const totalCurrentImages = product.value.images.length + product.value.imagesFiles.length;
+  const remainingSlots = MAX_GALLERY_IMAGES - totalCurrentImages;
+  
+  if (remainingSlots <= 0) {
+    alert(`You can upload up to ${MAX_GALLERY_IMAGES} images total.`);
+    return;
+  }
+
+  const filesToAdd = files.slice(0, remainingSlots);
+  
+
+  for (const file of filesToAdd) {
+    if (!validImageTypes.includes(file.type)) {
+      alert('One or more files have an invalid type. Only JPEG, PNG, JPG, GIF, SVG are allowed.');
+      continue;
+    }
+    if (file.size > maxImageSize) {
+      alert('One or more files exceed the 2MB size limit.');
+      continue;
+    }
+    product.value.imagesFiles.push(file);
+    product.value.imagesPreviews.push(URL.createObjectURL(file));
+  }
+};
+
+const removeGalleryImage = (index) => {
+  const previewUrl = product.value.imagesPreviews[index];
+  
+  // Clean up blob URL if it exists
+  if (previewUrl && previewUrl.startsWith('blob:')) {
+    try { 
+      URL.revokeObjectURL(previewUrl); 
+    } catch {}
+  }
+  
+  // Determine if this is an existing image or a new file
+  const existingImagesCount = product.value.images.length;
+  
+  if (index < existingImagesCount) {
+    // Removing an existing image from the server
+    product.value.images.splice(index, 1);
+  } else {
+    // Removing a newly uploaded file
+    const fileIndex = index - existingImagesCount;
+    if (fileIndex >= 0 && fileIndex < product.value.imagesFiles.length) {
+      product.value.imagesFiles.splice(fileIndex, 1);
+    }
+  }
+  
+  // Always remove from the preview array
+  product.value.imagesPreviews.splice(index, 1);
+};
+
+const revokeAllGalleryPreviews = () => {
+  for (const url of product.value.imagesPreviews) {
+    if (url && url.startsWith('blob:')) {
+      try { 
+        URL.revokeObjectURL(url); 
+      } catch {}
+    }
+  }
+  product.value.imagesPreviews = [];
+  product.value.imagesFiles = [];
+};
+
+const uploadSingleImage = async (file) => {
+  const token = sessionStorage.getItem("auth_token");
+  const form = new FormData();
+  form.append('file', file);
+  const res = await api.post('/files/upload', form, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'multipart/form-data'
+    }
+  });
+  return res?.data?.data?.uri || '';
+};
+
+const normalizeMultipleUris = (data) => {
+  if (!data) return [];
+  if (Array.isArray(data)) {
+    return data.map((item) => (typeof item === 'string' ? item : item?.uri)).filter(Boolean);
+  }
+  if (Array.isArray(data?.uris)) {
+    return data.uris.filter(Boolean);
+  }
+  if (typeof data?.uri === 'string') {
+    return [data.uri];
+  }
+  return [];
+};
+
+const uploadMultipleImages = async (files) => {
+  const token = sessionStorage.getItem("auth_token");
+  const form = new FormData();
+  for (const f of files) {
+    form.append('files[]', f);
+  }
+  const res = await api.post('/files/upload-multiple', form, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'multipart/form-data'
+    }
+  });
+  return normalizeMultipleUris(res?.data?.data);
+};
+
+// --- FORM SUBMISSION LOGIC ---
+const saveProduct = async () => {
+  isLoading.value = true;
+  errorMessage.value = '';
+  successMessage.value = '';
+
+  let uploadedImageUri = product.value.imageUrl; // Start with existing image URI
+  let uploadedGalleryUris = [...product.value.images]; // Start with existing gallery URIs
+
+  try {
+    const token = sessionStorage.getItem("auth_token");
+    if (!token) {
+      errorMessage.value = "Authentication token not found. Please log in.";
+      isLoading.value = false;
+      return;
+    }
+
+    if (product.value.imageFile) {
+      uploadedImageUri = await uploadSingleImage(product.value.imageFile);
+    }
+    if (product.value.imagesFiles && product.value.imagesFiles.length > 0) {
+      const newGalleryUris = await uploadMultipleImages(product.value.imagesFiles);
+      uploadedGalleryUris = [...uploadedGalleryUris, ...newGalleryUris];
+    }
+
+    const payload = {
+      name: product.value.name,
+      price: product.value.price,
+      category_id: product.value.category_id,
+      description: product.value.description || undefined,
+      rating: product.value.rating !== null ? product.value.rating : undefined,
+      size: product.value.size || undefined,
+      brand_id: product.value.brand_id,
+      image: uploadedImageUri || undefined,
+      images: uploadedGalleryUris.length ? uploadedGalleryUris : undefined,
+      is_active: product.value.is_active ? 1 : 0,
     };
-  },
-  mounted() {
-    // In a real application, you would fetch product data based on this.productId or this.$route.params.id
-    // For this example, we'll mock the data from the screenshot
-    this.fetchProductData();
-  },
-  methods: {
-    toggleSection(section) {
-      this[section] = !this[section];
-    },
-    // Simulates fetching existing product data
-    fetchProductData() {
-      // Replace with actual API call, e.g., axios.get(`/api/products/${this.$route.params.id}`)
-      const mockProduct = {
-        productName: 'Classic Leather Loafers',
-        subDescription: 'Featuring the original ripple design inspired by Japanese bullet trains, the Nike Air Max 97 lets you push your style full-speed ahead.',
-        content: 'Your main product description would go here, possibly in rich text format from a previous save.',
-        specificationsContent: `Category Mobile Manufacturer Apple Warranty 12 Months Serial number 358607726380311 Ships from United States\n\nProduct details\n• The foam sockliner feels soft and comfortable\n• Pull tab\n• Not intended for use as Personal Protective Equipment\n• Colour Shown: White/Black/Oxygen Purple/Action Grape\n• Style: 921826-109\n• Country/Region of Origin: China\n\nBenefits\n• Mesh and synthetic materials on the upper keep the fluid look of the OG while adding comfort`,
-        existingImages: [
-          { id: 'img1', url: 'https://cdn.pixabay.com/photo/2016/09/01/08/24/shoes-1635393_1280.jpg', name: 'Green Sneakers' },
-          { id: 'img2', url: 'https://cdn.pixabay.com/photo/2017/08/06/18/43/shoes-2593671_1280.jpg', name: 'Dark Loafers' },
-          { id: 'img3', url: 'https://cdn.pixabay.com/photo/2016/11/29/03/49/shoes-1867149_1280.jpg', name: 'Light Boots' },
-          { id: 'img4', url: 'https://cdn.pixabay.com/photo/2017/04/05/17/28/shoes-2205567_1280.jpg', name: 'Heels' },
-          { id: 'img5', url: 'https://cdn.pixabay.com/photo/2017/09/16/19/21/shoe-2757271_1280.jpg', name: 'Orange Sandals' },
-          { id: 'img6', url: 'https://cdn.pixabay.com/photo/2017/03/26/17/07/shoes-2176465_1280.jpg', name: 'Black Heels' },
-          { id: 'img7', url: 'https://cdn.pixabay.com/photo/2017/07/03/23/00/shoes-2468305_1280.jpg', name: 'Sneakers' },
-          { id: 'img8', url: 'https://cdn.pixabay.com/photo/2017/07/26/04/08/shoes-2540700_1280.jpg', name: 'Blue Sandals' },
-        ],
-        productCode: '38BEE271',
-        productSku: 'WW75K52IIYW/SV',
-        quantity: 80,
-        selectedCategory: 'Shirts',
-        selectedColors: ['Blue', 'Pink'],
-        selectedSizes: ['7.8', '8.5', '9', '9.5', '10', '10.5', '11', '11.5', '12', '13'], // Example values
-        tags: 'Technology, Health and Wellness, Travel, Finance, Education', // Example
-        selectedGenders: ['Men'],
-        saleLabel: true,
-        saleLabelText: 'SALE',
-        newLabel: true,
-        newLabelText: 'NEW',
-        regularPrice: 97.14,
-        salePrice: 0.00,
-        priceIncludesTaxes: false,
-        tax: 10.00,
-        publishProduct: true,
-      };
 
-      // Populate data properties
-      Object.assign(this.$data, mockProduct);
-    },
-    handleFileDrop(event) {
-      const droppedFiles = Array.from(event.dataTransfer.files).filter(file => file.type.startsWith('image/'));
-      this.selectedFiles = [...this.selectedFiles, ...droppedFiles];
-      console.log('Files dropped:', this.selectedFiles.map(f => f.name));
-    },
-    triggerFileInput() {
-      this.$refs.fileInput.click();
-    },
-    handleFileSelect(event) {
-      const newFiles = Array.from(event.target.files).filter(file => file.type.startsWith('image/'));
-      this.selectedFiles = [...this.selectedFiles, ...newFiles];
-      console.log('Files selected:', this.selectedFiles.map(f => f.name));
-      // Reset file input to allow selecting the same file again if needed
-      event.target.value = null;
-    },
-    getFilePreviewUrl(file) {
-      return URL.createObjectURL(file);
-    },
-    removeImage(index, isExisting) {
-      if (isExisting) {
-        // In a real app, you'd mark this image for deletion on the server
-        console.log('Marked existing image for deletion:', this.existingImages[index].name);
-        this.existingImages.splice(index, 1);
-      } else {
-        // Just remove from the temporary selectedFiles array
-        console.log('Removed newly selected image:', this.selectedFiles[index].name);
-        URL.revokeObjectURL(this.getFilePreviewUrl(this.selectedFiles[index])); // Clean up URL object
-        this.selectedFiles.splice(index, 1);
-      }
-    },
-    removeAllImages() {
-      // In a real app, you'd mark all existing images for deletion
-      console.log('Marked all existing images for deletion.');
-      this.existingImages = [];
-      // Also clear all newly selected files and revoke their URLs
-      this.selectedFiles.forEach(file => URL.revokeObjectURL(this.getFilePreviewUrl(file)));
-      this.selectedFiles = [];
-    },
-    uploadNewImages() {
-      if (this.selectedFiles.length === 0) {
-        alert('No new images selected for upload.');
-        return;
-      }
-      // In a real app, you'd send this.selectedFiles to your backend
-      console.log('Initiating upload for:', this.selectedFiles.map(f => f.name));
-      alert('Simulated upload initiated!');
-      // After successful upload, you'd typically:
-      // 1. Add uploaded image info (e.g., URLs from server) to existingImages
-      // 2. Clear selectedFiles
-      this.selectedFiles = []; // For demo, clear after 'upload'
-    },
-    formatPrice(event, model) {
-      let value = parseFloat(event.target.value);
-      if (isNaN(value)) {
-        value = 0;
-      }
-      this[model] = parseFloat(value.toFixed(2));
-      if (model === 'tax') {
-        this[model] = Math.min(100, Math.max(0, this[model])); // Ensure tax is between 0 and 100
-      }
-    },
-    saveChanges() {
-      // This method would typically send the updated form data to your backend API
-      console.log('--- Product Data Updated ---');
-      console.log('Product Name:', this.productName);
-      console.log('Sub Description:', this.subDescription);
-      console.log('Content:', this.content);
-      console.log('Specifications Content:', this.specificationsContent);
-      console.log('Existing Images (after removals):', this.existingImages.map(img => img.url));
-      console.log('New Images to Upload:', this.selectedFiles.map(f => f.name));
-      console.log('Product Code:', this.productCode);
-      console.log('Product SKU:', this.productSku);
-      console.log('Quantity:', this.quantity);
-      console.log('Category:', this.selectedCategory);
-      console.log('Colors:', this.selectedColors);
-      console.log('Sizes:', this.selectedSizes);
-      console.log('Tags:', this.tags);
-      console.log('Gender:', this.selectedGenders);
-      console.log('Sale Label:', this.saleLabel, 'Text:', this.saleLabelText);
-      console.log('New Label:', this.newLabel, 'Text:', this.newLabelText);
-      console.log('Regular Price:', this.regularPrice);
-      console.log('Sale Price:', this.salePrice);
-      console.log('Price Includes Taxes:', this.priceIncludesTaxes);
-      console.log('Tax (%):', this.tax);
-      console.log('Publish Product:', this.publishProduct);
-      console.log('------------------------------');
+    if (isEditing.value) {
+      // Logic for editing an existing product
+      await api.put(`/updateproducts/${props.productId}`, payload, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json"
+        },
+      });
+      successMessage.value = 'Product updated successfully!';
+    } else {
+      // Logic for creating a new product
+      await api.post("/addproducts", payload, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json"
+        },
+      });
+      successMessage.value = 'Product created successfully!';
+    }
 
-      alert('Product update initiated! Check console for data.');
-      // You would typically make an API call here, e.g., using axios.put(`/api/products/${this.$route.params.id}`, { ...data });
-      // After successful save, you might redirect: this.$router.push('/admin/products/list');
-    },
-  },
-  beforeUnmount() {
-    // Revoke any created object URLs to prevent memory leaks
-    this.selectedFiles.forEach(file => URL.revokeObjectURL(this.getFilePreviewUrl(file)));
+    if (product.value.imageUrlPreview && product.value.imageUrlPreview.startsWith('blob:')) URL.revokeObjectURL(product.value.imageUrlPreview);
+    revokeAllGalleryPreviews();
+
+    if (props.isModal) {
+      emit(isEditing.value ? 'updated' : 'created');
+    } else {
+      setTimeout(() => {
+        router.push({ name: 'product-list' });
+      }, 1500);
+    }
+
+  } catch (error) {
+    console.error("Error saving product:", error.response?.data || error.message);
+    const apiError = error.response?.data?.message || 'An unexpected error occurred.';
+    errorMessage.value = "Failed to save product: " + apiError;
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+const resetForm = () => {
+  product.value = {
+    name: '',
+    description: '',
+    price: null,
+    rating: null,
+    size: '',
+    category_id: '',
+    brand_id: '',
+    imageFile: null,
+    imageUrl: '',
+    imageUrlPreview: '',
+    imagesFiles: [],
+    images: [],
+    imagesPreviews: [],
+    is_active: true,
+  };
+  errorMessage.value = '';
+  successMessage.value = '';
+};
+
+const cancelCreate = () => {
+  if (confirm('Are you sure you want to cancel? Any unsaved changes will be lost.')) {
+    if (product.value.imageUrlPreview && product.value.imageUrlPreview.startsWith('blob:')) URL.revokeObjectURL(product.value.imageUrlPreview);
+    revokeAllGalleryPreviews();
+    if (props.isModal) {
+      emit('close');
+    } else {
+      router.push({ name: 'product-list' });
+    }
   }
 };
 </script>
-
-<style scoped>
-/* Scoped styles for this component only.
-   Ensure Font Awesome is globally available if you use the i-tags for icons.
-*/
-
-/* Custom toggle switch styling (using Tailwind's peer utility) */
-.peer:checked + div {
-  background-color: var(--tw-bg-blue-600); /* Use Tailwind's default blue */
-}
-.peer-focus\:ring-green-300:focus + div {
-  --tw-ring-color: #A7F3D0; /* Tailwind green-300 */
-}
-.peer-checked:after:translate-x-full:checked + div:after {
-  transform: translateX(100%);
-}
-.peer-checked:after:border-white:checked + div:after {
-  border-color: #fff;
-}
-
-.after\:absolute::after {
-  position: absolute;
-}
-
-.after\:bg-white::after {
-  background-color: #fff;
-}
-.after\:border-gray-300::after {
-  border-color: #D1D5DB;
-}
-.after\:border::after {
-  border-width: 1px;
-}
-.after\:rounded-full::after {
-  border-radius: 9999px;
-}
-.after\:h-5::after {
-  height: 1.25rem;
-}
-.after\:w-5::after {
-  width: 1.25rem;
-}
-.after\:transition-all::after {
-  transition-property: all;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 150ms;
-}
-</style>
